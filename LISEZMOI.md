@@ -8,7 +8,7 @@ Navigation Android façon jeu vidéo. Cette version n'a pas encore été compil�
   ouvrir l'onglet Actions, puis télécharger `cartoquete-apk` et installer l'APK sur le téléphone.
 
 ## Contenu
-3 univers graphiques, recherche d'adresse, itinéraire, guidage vocal français, recalcul, vitesse.
+4 univers graphiques (dont « Monde des blocs »), recherche d'adresse, itinéraire, guidage vocal français, recalcul, vitesse.
 
 ## Pas encore inclus
 Android Auto, limitations de vitesse, voix de personnages enregistrées, widget, favoris,

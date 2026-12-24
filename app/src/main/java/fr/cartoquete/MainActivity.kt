@@ -5,7 +5,10 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -101,7 +104,7 @@ class MainActivity : Activity(), LocationListener {
 
         mapView.getMapAsync {
             map = it
-            it.cameraPosition = CameraPosition.Builder().target(LatLng(46.6, 2.4)).zoom(5.0).build()
+            it.cameraPosition = CameraPosition.Builder().target(LatLng(46.6, 2.4)).zoom(5.0).tilt(45.0).build()
             applyWorld()
         }
     }
@@ -115,13 +118,40 @@ class MainActivity : Activity(), LocationListener {
 
     private fun applyWorld() {
         map?.setStyle(Style.Builder().fromJson(world.styleJson())) { style ->
+            if (world.blocks) addBlockTextures(style)
             style.addSource(GeoJsonSource("route"))
             style.addLayer(LineLayer("route", "route").withProperties(
                 lineColor(world.route), lineWidth(8f),
-                lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)))
+                lineCap(if (world.blocks) Property.LINE_CAP_SQUARE else Property.LINE_CAP_ROUND),
+                lineJoin(if (world.blocks) Property.LINE_JOIN_MITER else Property.LINE_JOIN_ROUND)))
             drawRoute()
             showPosition(style)
         }
+    }
+
+    /** Textures originales en damier de nuances, générées par le code. */
+    private fun addBlockTextures(style: Style) {
+        fun texture(name: String, color: String) {
+            val random = java.util.Random(name.hashCode().toLong())
+            val base = Color.parseColor(color)
+            val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val paint = Paint()
+            for (x in 0 until 8) for (y in 0 until 8) {
+                val f = 0.86f + random.nextInt(5) * 0.06f
+                fun shade(c: Int) = (c * f).toInt().coerceAtMost(255)
+                paint.color = Color.rgb(shade(Color.red(base)), shade(Color.green(base)), shade(Color.blue(base)))
+                canvas.drawRect(x * 8f, y * 8f, x * 8f + 8, y * 8f + 8, paint)
+            }
+            style.addImage(name, bitmap)
+        }
+        texture("herbe", world.land)
+        texture("feuillage", world.green)
+        texture("eau", world.water)
+        style.getLayer("bg")?.setProperties(backgroundPattern("herbe"))
+        style.getLayer("green")?.setProperties(fillPattern("feuillage"))
+        style.getLayer("park")?.setProperties(fillPattern("feuillage"))
+        style.getLayer("water")?.setProperties(fillPattern("eau"))
     }
 
     @SuppressLint("MissingPermission")
@@ -184,6 +214,7 @@ class MainActivity : Activity(), LocationListener {
                 drawRoute()
                 map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.cameraMode = CameraMode.TRACKING_GPS
                 map?.animateCamera(CameraUpdateFactory.zoomTo(16.5))
+                map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.tiltWhileTracking(50.0)
                 banner.text = "%.1f km · %d min".format(r.km, r.minutes)
                 say(if (first) world.departure else "Nouvel itinéraire.")
             }
